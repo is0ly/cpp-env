@@ -1,0 +1,36 @@
+cxx    := env_var_or_default("CXX", "g++")
+cxxflags := "-std=c++23 -Wall -Wextra -g -O0"
+target := "app"
+
+default:
+    @just --list
+
+fmt:
+    find src \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) -print0 | xargs -0 clang-format -i
+    nixfmt flake.nix shell.nix
+
+check:
+    {{cxx}} {{cxxflags}} -Werror -fsyntax-only src/*.cpp
+
+tidy:
+    clang-tidy src/*.cpp
+
+build:
+    {{cxx}} {{cxxflags}} -o {{target}} src/*.cpp
+
+run: build
+    ./{{target}}
+
+debug: build
+    gf2 ./{{target}}
+
+gdb: build
+    gdb ./{{target}}
+
+memcheck: build
+    valgrind --leak-check=full ./{{target}}
+
+clean:
+    rm -f {{target}} src/*.o
+
+all: fmt check build
